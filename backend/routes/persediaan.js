@@ -266,29 +266,57 @@ router.get('/opname/export-mutasi', keycloakAuth, async (req, res) => {
     try {
         if (!XLSX) return res.status(500).json({ success: false, message: 'xlsx package tidak tersedia' });
         const { tahun } = req.query;
-        const thn = tahun || new Date().getFullYear();
+        const thnDiminta = parseInt(tahun, 10);
+        const thn = Number.isInteger(thnDiminta) && thnDiminta >= 2000 ? thnDiminta : new Date().getFullYear();
 
         // All items
         const [semuaBarang] = await db.query('SELECT * FROM barang_persediaan ORDER BY nama_barang ASC');
 
         const bulanNama = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
-        // --- Bulk pre-fetch all mutasi data for the year (2 queries total instead of ~27N) ---
+        // --- Bulk pre-fetch all mutasi data for the year (beberapa query, bukan ~27N) ---
         const thnStart = `${thn}-01-01`;
         const thnEnd = `${thn}-12-31`;
 
+        // Tanggal efektif barang masuk: tanggal pembelian; bila tidak diisi (data lama),
+        // pakai tanggal input agar transaksi tetap muncul di laporan.
+        const tglMasuk = 'COALESCE(tanggal_pembelian, DATE(created_at))';
+
         const [semuaMasuk] = await db.query(
-            `SELECT barang_id, MONTH(tanggal_pembelian) as bulan, COALESCE(SUM(jumlah),0) as total
-             FROM barang_masuk WHERE status="disetujui" AND tanggal_pembelian >= ? AND tanggal_pembelian <= ?
-             GROUP BY barang_id, MONTH(tanggal_pembelian)`,
+            `SELECT barang_id, MONTH(${tglMasuk}) as bulan, COALESCE(SUM(jumlah),0) as total
+             FROM barang_masuk WHERE status="disetujui" AND ${tglMasuk} >= ? AND ${tglMasuk} <= ?
+             GROUP BY barang_id, MONTH(${tglMasuk})`,
             [thnStart, thnEnd]
         );
+        // Semua status yang stoknya sudah berkurang (sama dengan laporan /opname/mutasi),
+        // termasuk disetujui_kabag — tanpa ini pengeluaran yang sudah selesai hilang dari export.
         const [semuaKeluar] = await db.query(
             `SELECT barang_id, MONTH(delivered_at) as bulan, COALESCE(SUM(jumlah),0) as total
-             FROM permintaan_barang WHERE status="diserahkan" AND DATE(delivered_at) >= ? AND DATE(delivered_at) <= ?
+             FROM permintaan_barang
+             WHERE status IN ("diserahkan","diserahkan_sebagian","disetujui_kabag")
+               AND DATE(delivered_at) >= ? AND DATE(delivered_at) <= ?
              GROUP BY barang_id, MONTH(delivered_at)`,
             [thnStart, thnEnd]
         );
+
+        // Mutasi SETELAH tahun terpilih — stok saat ini sudah memperhitungkan transaksi
+        // tahun berikutnya, jadi harus dikeluarkan agar saldo awal tahun terpilih benar.
+        const [masukSetelah] = await db.query(
+            `SELECT barang_id, COALESCE(SUM(jumlah),0) as total FROM barang_masuk
+             WHERE status="disetujui" AND ${tglMasuk} > ? GROUP BY barang_id`,
+            [thnEnd]
+        );
+        const [keluarSetelah] = await db.query(
+            `SELECT barang_id, COALESCE(SUM(jumlah),0) as total FROM permintaan_barang
+             WHERE status IN ("diserahkan","diserahkan_sebagian","disetujui_kabag")
+               AND DATE(delivered_at) > ? GROUP BY barang_id`,
+            [thnEnd]
+        );
+        const masukSetelahMap = {};
+        masukSetelah.forEach(r => { masukSetelahMap[r.barang_id] = Number(r.total); });
+        const keluarSetelahMap = {};
+        keluarSetelah.forEach(r => { keluarSetelahMap[r.barang_id] = Number(r.total); });
+
         // Build lookup maps: { barangId: { month: total } }
         const masukMap = {};
         for (const r of semuaMasuk) {
@@ -313,6 +341,15 @@ router.get('/opname/export-mutasi', keycloakAuth, async (req, res) => {
                 const map = r.tipe === 'masuk' ? masukMap : keluarMap;
                 if (!map[r.barang_id]) map[r.barang_id] = {};
                 map[r.barang_id][r.bulan] = (map[r.barang_id][r.bulan] || 0) + Number(r.total);
+            }
+            const [rowsSetelah] = await db.query(
+                `SELECT barang_id, tipe, SUM(jumlah) as total FROM stok_opname_penyesuaian
+                 WHERE tanggal > ? GROUP BY barang_id, tipe`,
+                [thnEnd]
+            );
+            for (const r of rowsSetelah) {
+                const map = r.tipe === 'masuk' ? masukSetelahMap : keluarSetelahMap;
+                map[r.barang_id] = (map[r.barang_id] || 0) + Number(r.total);
             }
         } catch (e) {
             if (e.code !== 'ER_NO_SUCH_TABLE') throw e;
@@ -345,7 +382,9 @@ router.get('/opname/export-mutasi', keycloakAuth, async (req, res) => {
             const stokSekarang = Number(b.saldo || 0);
             const totalMasukThnIni = Object.values(masukMap[b.id] || {}).reduce((s, v) => s + v, 0);
             const totalKeluarThnIni = Object.values(keluarMap[b.id] || {}).reduce((s, v) => s + v, 0);
-            let saldoKumulatif = stokSekarang - totalMasukThnIni + totalKeluarThnIni;
+            // Saldo awal tahun = stok sekarang - mutasi tahun ini + mutasi setelah tahun ini
+            let saldoKumulatif = stokSekarang - totalMasukThnIni + totalKeluarThnIni
+                - (masukSetelahMap[b.id] || 0) + (keluarSetelahMap[b.id] || 0);
 
             for (let m = 1; m <= 12; m++) {
                 const pembelian = masukMap[b.id]?.[m] || 0;

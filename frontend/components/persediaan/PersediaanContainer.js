@@ -62,6 +62,12 @@ const MAX_PERMINTAAN_ITEMS = 10;
 // Status yang relevan untuk barang masuk (ATK)
 const BM_STATUS_OPTIONS = ['diajukan', 'disetujui', 'ditolak'];
 
+// Pilihan tahun laporan export mutasi stok (tahun berjalan & 5 tahun sebelumnya)
+const exportTahunOptions = () => {
+  const now = new Date().getFullYear();
+  return Array.from({ length: 6 }, (_, i) => now - i);
+};
+
 // Status grup permintaan yang bisa difilter
 const PERMINTAAN_STATUS_OPTIONS = [
   'draft', 'diajukan', 'menunggu_katim', 'disetujui_katim',
@@ -127,6 +133,8 @@ const PersediaanContainer = ({ session }) => {
   const [bmFilters, setBmFilters] = useState({ search: '', status: '' });
   const [bmSearchInput, setBmSearchInput] = useState('');
   const [mutasiDateRange, setMutasiDateRange] = useState({ mulai: '', akhir: '' });
+  // Tahun laporan yang dipakai saat Export XLSX mutasi stok
+  const [exportTahun, setExportTahun] = useState(() => new Date().getFullYear());
   // Pagination tab Permintaan (client-side, per grup permintaan)
   const [permintaanPage, setPermintaanPage] = useState(0);
   const [permintaanRowsPerPage, setPermintaanRowsPerPage] = useState(10);
@@ -1452,14 +1460,27 @@ const PersediaanContainer = ({ session }) => {
                     Reset
                   </Button>
                 )}
+                <FormControl size="small" sx={{ minWidth: 120, ml: 'auto' }}>
+                  <InputLabel id="export-tahun-label">Tahun Export</InputLabel>
+                  <Select
+                    labelId="export-tahun-label"
+                    label="Tahun Export"
+                    value={exportTahun}
+                    onChange={(e) => setExportTahun(e.target.value)}
+                  >
+                    {exportTahunOptions().map((y) => (
+                      <MenuItem key={y} value={y}>{y}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
                 <Button variant="contained" size="small" startIcon={<DownloadIcon />}
                   onClick={async () => {
                     try {
-                      const blob = await api.exportMutasi(session);
+                      const blob = await api.exportMutasi(session, exportTahun);
                       const url = window.URL.createObjectURL(blob);
                       const a = document.createElement('a');
                       a.href = url;
-                      a.download = `mutasi-stok-${new Date().getFullYear()}.xlsx`;
+                      a.download = `mutasi-stok-${exportTahun}.xlsx`;
                       document.body.appendChild(a);
                       a.click();
                       a.remove();
@@ -1468,7 +1489,7 @@ const PersediaanContainer = ({ session }) => {
                       showSnackbar('Gagal export: ' + (e.response?.data?.message || e.message), 'error');
                     }
                   }}
-                  sx={{ ml: 'auto', bgcolor: '#10b981', '&:hover': { bgcolor: '#059669' } }}>
+                  sx={{ bgcolor: '#10b981', '&:hover': { bgcolor: '#059669' } }}>
                   Export XLSX
                 </Button>
               </Box>

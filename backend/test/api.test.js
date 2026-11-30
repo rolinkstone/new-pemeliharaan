@@ -431,6 +431,85 @@ describe('📤 Export XLSX (Barang BMN, Ruangan, Aset Ruangan)', function () {
 });
 
 // ============================================================
+describe('📤 Export mutasi stok persediaan (Stok Opname)', function () {
+  const app = buildApp({ authed: true });
+
+  const fetchXlsx = (url) => request(app)
+    .get(url)
+    .buffer(true)
+    .parse((response, callback) => {
+      const chunks = [];
+      response.on('data', (chunk) => chunks.push(chunk));
+      response.on('end', () => callback(null, Buffer.concat(chunks)));
+    });
+
+  // Total 12 bulan dari kolom Pembelian (offset 0) atau Pemakaian (offset 1)
+  const sumMutasiTahun = (rows, offset) => rows.reduce((total, row) => {
+    for (let bulan = 0; bulan < 12; bulan++) total += Number(row[5 + bulan * 3 + offset]) || 0;
+    return total;
+  }, 0);
+
+  it('kolom Pembelian & Pemakaian memuat transaksi yang sudah dijalankan', async function () {
+    // Pakai tahun data terbaru agar test tetap relevan walau isi DB berbeda tahun
+    const [tahunRows] = await db.query(
+      `SELECT GREATEST(
+          COALESCE((SELECT MAX(YEAR(COALESCE(tanggal_pembelian, DATE(created_at)))) FROM barang_masuk), 0),
+          COALESCE((SELECT MAX(YEAR(delivered_at)) FROM permintaan_barang WHERE delivered_at IS NOT NULL), 0)
+       ) AS thn`
+    );
+    const thn = Number(tahunRows[0].thn) || new Date().getFullYear();
+    const awal = `${thn}-01-01`;
+    const akhir = `${thn}-12-31`;
+
+    const res = await fetchXlsx(`/api/persediaan/opname/export-mutasi?tahun=${thn}`);
+    assert.strictEqual(res.status, 200, `status ${res.status}: ${String(res.body).slice(0, 200)}`);
+
+    const wb = XLSX.read(res.body, { type: 'buffer' });
+    const sheet = wb.Sheets['Mutasi Stok'];
+    assert.ok(sheet, 'sheet "Mutasi Stok" harus ada');
+    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: 0 }).slice(2);
+
+    const [masukRows] = await db.query(
+      `SELECT COALESCE(SUM(jumlah), 0) AS total FROM barang_masuk
+       WHERE status = 'disetujui' AND COALESCE(tanggal_pembelian, DATE(created_at)) BETWEEN ? AND ?`,
+      [awal, akhir]
+    );
+    const [keluarRows] = await db.query(
+      `SELECT COALESCE(SUM(jumlah), 0) AS total FROM permintaan_barang
+       WHERE status IN ('diserahkan', 'diserahkan_sebagian', 'disetujui_kabag')
+         AND DATE(delivered_at) BETWEEN ? AND ?`,
+      [awal, akhir]
+    );
+
+    // Penyesuaian stok opname opsional (butuh migrasi migration_stok_opname_penyesuaian.sql)
+    let adjMasuk = 0;
+    let adjKeluar = 0;
+    try {
+      const [adjRows] = await db.query(
+        `SELECT tipe, COALESCE(SUM(jumlah), 0) AS total FROM stok_opname_penyesuaian
+         WHERE tanggal BETWEEN ? AND ? GROUP BY tipe`,
+        [awal, akhir]
+      );
+      adjMasuk = Number(adjRows.find(r => r.tipe === 'masuk')?.total) || 0;
+      adjKeluar = Number(adjRows.find(r => r.tipe === 'keluar')?.total) || 0;
+    } catch (e) {
+      if (e.code !== 'ER_NO_SUCH_TABLE') throw e;
+    }
+
+    assert.strictEqual(
+      sumMutasiTahun(rows, 0),
+      Number(masukRows[0].total) + adjMasuk,
+      'kolom Pembelian harus sama dengan total barang masuk tahun tersebut'
+    );
+    assert.strictEqual(
+      sumMutasiTahun(rows, 1),
+      Number(keluarRows[0].total) + adjKeluar,
+      'kolom Pemakaian harus sama dengan total barang keluar (diserahkan s/d disetujui_kabag)'
+    );
+  });
+});
+
+// ============================================================
 describe('🔎 Ruangan: pencarian (search)', function () {
   const app = buildApp({ authed: true });
 

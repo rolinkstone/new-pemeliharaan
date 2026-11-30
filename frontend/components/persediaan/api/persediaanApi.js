@@ -17,10 +17,11 @@ export const fetchBarang = async (session, params = {}) => {
   });
   return data;
 };
-export const exportMutasi = async (session) => {
+export const exportMutasi = async (session, tahun) => {
   const { data } = await axios.get(`${API_URL}/opname/export-mutasi`, {
     headers: { Authorization: `Bearer ${session?.accessToken}` },
     responseType: 'blob',
+    params: tahun ? { tahun } : {},
   });
   return data;
 };
