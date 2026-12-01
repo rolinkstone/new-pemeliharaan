@@ -16,6 +16,15 @@ const getHeaders = (session) => ({
   'Content-Type': 'application/json',
 });
 
+// Batas jumlah yang boleh diserahkan. Bila jumlah diminta tidak valid
+// (mis. data lama bernilai negatif), batasnya memakai stok agar PIC gudang
+// tetap bisa mengoreksi jumlah penyerahan.
+const maxJumlahSerahkan = (item) => {
+  const stok = Math.max(0, Number(item?.stok_tersedia) || 0);
+  const diminta = Math.max(0, Number(item?.jumlah) || 0);
+  return diminta > 0 ? Math.min(diminta, stok) : stok;
+};
+
 export default function ProsesSerahkanModal({ open, onClose, group, session, onSuccess }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -39,11 +48,13 @@ export default function ProsesSerahkanModal({ open, onClose, group, session, onS
         const allBarang = data.data || [];
         const enriched = group.items.map((item) => {
           const barang = allBarang.find(b => b.id === item.barang_id || String(b.id) === String(item.barang_id));
-          const stok = barang?.saldo || 0;
+          const stok = Math.max(0, Number(barang?.saldo) || 0);
+          const diminta = Math.max(0, Number(item.jumlah) || 0);
           return {
             ...item,
+            jumlah: diminta,
             stok_tersedia: stok,
-            jumlah_serahkan: Math.min(item.jumlah, stok),
+            jumlah_serahkan: diminta > 0 ? Math.min(diminta, stok) : 0,
             ditolak: false,
             alasan: '',
           };
@@ -51,7 +62,14 @@ export default function ProsesSerahkanModal({ open, onClose, group, session, onS
         setItems(enriched);
       } catch (e) {
         // Fallback: use item.jumlah as default
-        setItems(group.items.map(i => ({ ...i, stok_tersedia: 0, jumlah_serahkan: 0, ditolak: false, alasan: '' })));
+        setItems(group.items.map(i => ({
+          ...i,
+          jumlah: Math.max(0, Number(i.jumlah) || 0),
+          stok_tersedia: 0,
+          jumlah_serahkan: 0,
+          ditolak: false,
+          alasan: '',
+        })));
       } finally {
         setLoading(false);
       }
@@ -141,10 +159,11 @@ export default function ProsesSerahkanModal({ open, onClose, group, session, onS
                           size="small"
                           value={item.jumlah_serahkan}
                           onChange={(e) => {
-                            const val = Math.min(Number(e.target.value) || 0, item.jumlah, item.stok_tersedia);
+                            const parsed = Number(e.target.value);
+                            const val = Math.min(Math.max(Number.isFinite(parsed) ? parsed : 0, 0), maxJumlahSerahkan(item));
                             updateItem(item.id, 'jumlah_serahkan', val);
                           }}
-                          inputProps={{ min: 0, max: Math.min(item.jumlah, item.stok_tersedia), style: { textAlign: 'center', width: 60 } }}
+                          inputProps={{ min: 0, max: maxJumlahSerahkan(item), style: { textAlign: 'center', width: 60 } }}
                           sx={{ width: 80 }}
                         />
                       )}

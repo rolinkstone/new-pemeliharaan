@@ -1062,7 +1062,7 @@ router.post('/permintaan', keycloakAuth, async (req, res) => {
 
         // Cek stok untuk setiap item
         for (const item of items) {
-            if (!item.barang_id || !item.jumlah) continue;
+            if (!item.barang_id) continue;
             const [barang] = await db.query('SELECT saldo, kode_barang, nama_barang FROM barang_persediaan WHERE id=?', [item.barang_id]);
             if (barang.length === 0) {
                 return res.status(400).json({ success: false, message: `Barang ID ${item.barang_id} tidak ditemukan` });
@@ -1070,6 +1070,9 @@ router.post('/permintaan', keycloakAuth, async (req, res) => {
             const stok = Number(barang[0].saldo);
             const minta = Number(item.jumlah);
             const label = `${barang[0].kode_barang || ''} ${barang[0].nama_barang}`.trim();
+            if (!Number.isFinite(minta) || minta <= 0) {
+                return res.status(400).json({ success: false, message: `Jumlah permintaan "${label}" harus lebih dari 0` });
+            }
             if (stok <= 0) {
                 return res.status(400).json({ success: false, message: `"${label}" stok habis (0), tidak bisa diajukan` });
             }
@@ -1082,10 +1085,11 @@ router.post('/permintaan', keycloakAuth, async (req, res) => {
         // Nomor dokumen SPB/SBBK baru dialokasikan saat barang diserahkan (lihat
         // alokasiNomorDokumen), karena urutannya mengikuti tanggal serah.
         for (const item of items) {
-            if (!item.barang_id || !item.jumlah) continue;
+            if (!item.barang_id) continue;
+            const minta = Number(item.jumlah);
             const [result] = await db.query(
                 'INSERT INTO permintaan_barang (group_id, fungsi, tanggal_permintaan, barang_id, jumlah, jumlah_diminta, catatan, status, requested_by) VALUES (?, ?, ?, ?, ?, ?, ?, "draft", ?)',
-                [groupId, fungsi, tgl, item.barang_id, item.jumlah, item.jumlah, item.catatan || catatan || '', username]
+                [groupId, fungsi, tgl, item.barang_id, minta, minta, item.catatan || catatan || '', username]
             );
             results.push(result.insertId);
         }
@@ -1242,8 +1246,14 @@ router.post('/permintaan/:groupId/proses-items', keycloakAuth, async (req, res) 
                 );
                 tolakCount++;
             } else {
-                // Serahkan dengan jumlah yang sudah dikoreksi
-                const jumlahSerah = Math.min(Number(item.jumlah_serahkan) || 0, Number(p.jumlah), Number(p.stok_tersedia));
+                // Serahkan dengan jumlah yang sudah dikoreksi. Data lama bisa
+                // menyimpan jumlah permintaan negatif; bila demikian, batas
+                // penyerahan memakai stok agar PIC gudang tetap bisa mengoreksi.
+                const diminta = Math.max(0, Number(p.jumlah) || 0);
+                const stokTersedia = Math.max(0, Number(p.stok_tersedia) || 0);
+                const dimintaSerah = Math.max(0, Number(item.jumlah_serahkan) || 0);
+                const batasSerah = diminta > 0 ? Math.min(diminta, stokTersedia) : stokTersedia;
+                const jumlahSerah = Math.min(dimintaSerah, batasSerah);
                 if (jumlahSerah <= 0) {
                     // Jika setelah koreksi jadi 0, anggap ditolak
                     await conn.query(
@@ -1254,10 +1264,12 @@ router.post('/permintaan/:groupId/proses-items', keycloakAuth, async (req, res) 
                     continue;
                 }
 
-                // Update jumlah & status
+                // Update jumlah & status. Normalisasi juga jumlah_diminta bila
+                // nilainya tidak valid (mis. negatif) agar cetak SPB/SBBK tidak
+                // menampilkan angka minus.
                 await conn.query(
-                    'UPDATE permintaan_barang SET jumlah=?, status="diserahkan", delivered_by=?, delivered_at=NOW() WHERE id=?',
-                    [jumlahSerah, username, item.id]
+                    'UPDATE permintaan_barang SET jumlah=?, jumlah_diminta=CASE WHEN jumlah_diminta IS NULL OR jumlah_diminta <= 0 THEN ? ELSE jumlah_diminta END, status="diserahkan", delivered_by=?, delivered_at=NOW() WHERE id=?',
+                    [jumlahSerah, jumlahSerah, username, item.id]
                 );
 
                 // Kurangi stok

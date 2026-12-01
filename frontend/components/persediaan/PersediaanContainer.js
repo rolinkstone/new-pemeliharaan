@@ -482,15 +482,20 @@ const PersediaanContainer = ({ session }) => {
 
   const handleSubmitPermintaan = async () => {
     try {
-      const validItems = permintaanItems.filter(item => item.barang_id && item.jumlah);
-      if (validItems.length === 0) {
+      const itemsDenganBarang = permintaanItems.filter(item => item.barang_id);
+      if (itemsDenganBarang.length === 0) {
         showSnackbar('Pilih minimal 1 barang', 'warning');
+        return;
+      }
+      if (itemsDenganBarang.some(item => !(Number(item.jumlah) > 0))) {
+        showSnackbar('Jumlah permintaan harus lebih dari 0', 'warning');
         return;
       }
       if (!permintaanFungsi) {
         showSnackbar('Pilih fungsi terlebih dahulu', 'warning');
         return;
       }
+      const validItems = itemsDenganBarang.map(item => ({ ...item, jumlah: Number(item.jumlah) }));
       const res = await api.createPermintaan(session, { items: validItems, fungsi: permintaanFungsi, catatan: permintaanCatatan, tanggal: permintaanTanggal });
       if (res.success) {
         showSnackbar(res.message);
@@ -1826,7 +1831,11 @@ const PersediaanContainer = ({ session }) => {
                     sx={{ flex: 2 }}
                   />
                   <TextField label="Jumlah" type="number" required size="small" value={item.jumlah}
-                    onChange={(e) => updatePermintaanItem(idx, 'jumlah', e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      if (value === '' || Number(value) >= 0) updatePermintaanItem(idx, 'jumlah', value);
+                    }}
+                    inputProps={{ min: 1, step: 1 }}
                     sx={{ flex: 1, minWidth: 100 }} />
                 </Box>
                 <TextField label="Catatan item (opsional)" multiline rows={1} fullWidth size="small"
@@ -1846,8 +1855,8 @@ const PersediaanContainer = ({ session }) => {
         <DialogActions>
           <Button onClick={() => { setPermintaanModalOpen(false); setPermintaanItems([{ barang_id: '', jumlah: '', catatan: '' }]); setPermintaanFungsi(FUNGSI_DEFAULT); setPermintaanCatatan(''); setPermintaanTanggal(new Date().toISOString().split('T')[0]); }}>Batal</Button>
           <Button variant="contained" onClick={handleSubmitPermintaan}
-            disabled={!permintaanFungsi || permintaanItems.every(i => !i.barang_id || !i.jumlah)}>
-            Ajukan ({permintaanItems.filter(i => i.barang_id && i.jumlah).length} item)
+            disabled={!permintaanFungsi || !permintaanItems.some(i => i.barang_id && Number(i.jumlah) > 0)}>
+            Ajukan ({permintaanItems.filter(i => i.barang_id && Number(i.jumlah) > 0).length} item)
           </Button>
         </DialogActions>
       </Dialog>
