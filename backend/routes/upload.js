@@ -79,7 +79,7 @@ router.post('/foto', keycloakAuth, upload.array('foto_kerusakan', 10), (req, res
         res.status(500).json({
             success: false,
             message: 'Gagal upload file',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
@@ -113,17 +113,36 @@ router.post('/foto/single', keycloakAuth, upload.single('foto'), (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal upload file',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
 
 // Endpoint untuk delete file
-router.delete('/foto/:filename', keycloakAuth, (req, res) => {
+// Perbaikan PT-04: sebelumnya setiap pengguna terautentikasi dapat menghapus
+// berkas unggahan siapa pun yang namanya diketahui — termasuk bukti foto
+// kerusakan milik unit lain. Sekarang penghapusan dibatasi pada peran yang
+// memang mengelola data, dan berkas yang masih dirujuk laporan kerusakan aktif
+// tidak boleh dihapus.
+router.delete('/foto/:filename', keycloakAuth, async (req, res) => {
     try {
         const { filename } = req.params;
+
+        const { hasRole, pesanGalatAman } = require('../utils/routeHelpers');
+        if (!hasRole(req, ['admin', 'superadmin', 'admin_pemeliharaan', 'pic_gudang'])) {
+            return res.status(403).json({
+                success: false,
+                message: 'Akses ditolak. Peran Anda tidak berhak menghapus berkas.'
+            });
+        }
+
+        // Tolak nama berkas yang mengandung pemisah jalur.
+        if (String(filename) !== path.basename(String(filename)) || String(filename).includes('..')) {
+            return res.status(400).json({ success: false, message: 'Nama file tidak valid' });
+        }
+
         const filePath = findUpload(filename);
-        
+
         // Cek apakah file ada (folder aktif maupun folder lama)
         if (!filePath) {
             return res.status(404).json({
@@ -131,23 +150,35 @@ router.delete('/foto/:filename', keycloakAuth, (req, res) => {
                 message: 'File tidak ditemukan'
             });
         }
-        
-        // Hapus file
+
+        // Berkas yang masih dirujuk laporan kerusakan tidak boleh dihapus,
+        // agar bukti kerusakan tidak hilang.
+        const db = require('../db');
+        const [dipakai] = await db.query(
+            'SELECT COUNT(*) AS n FROM laporan_rusak WHERE foto_kerusakan LIKE ?',
+            [`%${filename}%`]
+        );
+        if (dipakai[0] && Number(dipakai[0].n) > 0) {
+            return res.status(409).json({
+                success: false,
+                message: 'Berkas masih dipakai pada laporan kerusakan dan tidak dapat dihapus'
+            });
+        }
+
         fs.unlinkSync(filePath);
-        
-        console.log(`✅ File ${filename} berhasil dihapus oleh ${req.user?.username}`);
-        
+
+        console.log(`✅ File ${filename} dihapus oleh ${req.user?.username} (${(req.user?.roles || []).join(',')})`);
+
         res.json({
             success: true,
             message: 'File berhasil dihapus'
         });
-        
+
     } catch (error) {
         console.error('Error deleting file:', error);
         res.status(500).json({
             success: false,
-            message: 'Gagal menghapus file',
-            error: error.message
+            message: 'Gagal menghapus file'
         });
     }
 });

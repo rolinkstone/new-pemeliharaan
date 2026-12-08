@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth, checkRole } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken } = require('../utils/routeHelpers');
+const { getUsernameFromToken, pesanGalatAman } = require('../utils/routeHelpers');
 
 // ========== CREATE DISPOSISI ==========
 router.post('/:laporanId', keycloakAuth, checkRole(['Kabag_TU']), async (req, res) => {
@@ -68,7 +68,7 @@ router.post('/:laporanId', keycloakAuth, checkRole(['Kabag_TU']), async (req, re
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -94,7 +94,7 @@ router.get('/laporan/:laporanId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

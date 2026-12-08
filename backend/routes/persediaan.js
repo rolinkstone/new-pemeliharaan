@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken, hasRole } = require('../utils/routeHelpers');
+const { getUsernameFromToken, hasRole, pesanGalatAman } = require('../utils/routeHelpers');
 const { mergeFilesToPdf, safeFileName } = require('../utils/pdfMerge');
 const { findUpload } = require('../utils/uploadsDir');
 const { normalizeStr, looksLikeNote, readRowsWithAliases } = require('../utils/xlsxImport');
@@ -114,7 +114,7 @@ router.get('/barang', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch barang:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data barang', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data barang', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -126,7 +126,7 @@ router.get('/barang/filter-options', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: { jenis: jenis.map(r => r.jenis), kategori: kategori.map(r => r.kategori) } });
     } catch (error) {
         console.error('Error fetch filter options:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -139,7 +139,7 @@ router.get('/barang/next-kode', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: { jenis, kode_barang } });
     } catch (error) {
         console.error('Error next kode barang:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil saran kode barang', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil saran kode barang', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -223,7 +223,7 @@ router.get('/barang/template-xlsx', async (req, res) => {
         res.send(buf);
     } catch (error) {
         console.error('Error generate template:', error);
-        res.status(500).json({ success: false, message: 'Gagal generate template', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal generate template', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -257,7 +257,7 @@ router.get('/barang/export/xlsx', keycloakAuth, async (req, res) => {
         sendWorkbook(res, wb, `data-barang-persediaan-${todayFileStamp()}.xlsx`);
     } catch (error) {
         console.error('Error export barang:', error);
-        res.status(500).json({ success: false, message: 'Gagal export data', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal export data', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -482,7 +482,7 @@ router.get('/opname/export-mutasi', keycloakAuth, async (req, res) => {
         res.send(buf);
     } catch (error) {
         console.error('Error export mutasi:', error);
-        res.status(500).json({ success: false, message: 'Gagal export', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal export', error: pesanGalatAman(req, error) });
     }
 });
 router.post('/barang/import-xlsx', keycloakAuth, async (req, res) => {
@@ -585,7 +585,7 @@ router.post('/barang/import-xlsx', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: `${success} berhasil, ${failed} gagal`, data: { success, failed, errors } });
     } catch (error) {
         console.error('Error import xlsx:', error);
-        res.status(500).json({ success: false, message: 'Gagal import file', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal import file', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -626,7 +626,7 @@ router.post('/barang', keycloakAuth, async (req, res) => {
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({ success: false, message: 'Kode barang sudah dipakai untuk jenis ini' });
         }
-        res.status(500).json({ success: false, message: 'Gagal menambah barang', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menambah barang', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -666,7 +666,7 @@ router.put('/barang/:id', keycloakAuth, async (req, res) => {
         if (error.code === 'ER_DUP_ENTRY') {
             return res.status(400).json({ success: false, message: 'Kode barang sudah dipakai untuk jenis ini' });
         }
-        res.status(500).json({ success: false, message: 'Gagal update barang', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal update barang', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -681,7 +681,7 @@ router.delete('/barang/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Barang berhasil dihapus' });
     } catch (error) {
         console.error('Error delete barang:', error);
-        res.status(500).json({ success: false, message: 'Gagal hapus barang', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal hapus barang', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -735,7 +735,7 @@ router.get('/barang-masuk', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -765,7 +765,7 @@ router.post('/barang-masuk', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error create barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal mencatat barang masuk', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mencatat barang masuk', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -801,7 +801,7 @@ router.post('/barang-masuk/batch', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error batch barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -830,7 +830,7 @@ router.get('/barang-masuk/merge', keycloakAuth, async (req, res) => {
         res.send(pdf);
     } catch (error) {
         console.error('Error merge barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal menggabungkan lampiran', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menggabungkan lampiran', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -865,7 +865,7 @@ router.put('/barang-masuk/approve-batch', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error batch approve:', error);
-        res.status(500).json({ success: false, message: 'Gagal approve batch', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal approve batch', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -902,7 +902,7 @@ router.put('/barang-masuk/:id/approve', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error approve barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal approve', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal approve', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -921,7 +921,7 @@ router.put('/barang-masuk/:id/tolak', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Barang masuk ditolak' });
     } catch (error) {
         console.error('Error tolak barang masuk:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1032,7 +1032,7 @@ router.get('/permintaan', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch permintaan:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1096,13 +1096,20 @@ router.post('/permintaan', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: { group_id: groupId, ids: results }, message: `Permintaan ${results.length} item disimpan sebagai draft` });
     } catch (error) {
         console.error('Error create permintaan:', error);
-        res.status(500).json({ success: false, message: 'Gagal membuat permintaan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal membuat permintaan', error: pesanGalatAman(req, error) });
     }
 });
 
 // PUT kirim ke katim — update all items in a group
 router.put('/permintaan/:groupId/kirim-ke-katim', keycloakAuth, async (req, res) => {
     try {
+        // Perbaikan PT-04: sebelumnya siapa pun yang punya token dapat mengirim
+        // permintaan milik unit lain ke Katim mana pun. Sekarang dibatasi pada
+        // peran pengelola persediaan, dan Katim tujuan harus berperan katim.
+        if (!hasRole(req, ['pic_gudang', 'pic_persediaan', 'admin', 'superadmin', 'admin_pemeliharaan'])) {
+            return res.status(403).json({ success: false, message: 'Akses ditolak. Peran Anda tidak berhak mengirim permintaan.' });
+        }
+
         const { groupId } = req.params;
         const { katim_id, katim_nama } = req.body;
         if (!katim_id) return res.status(400).json({ success: false, message: 'Pilih Katim terlebih dahulu' });
@@ -1128,7 +1135,7 @@ router.put('/permintaan/:groupId/kirim-ke-katim', keycloakAuth, async (req, res)
         res.json({ success: true, message: `Permintaan dikirim ke ${katim_nama || 'Katim'}` });
     } catch (error) {
         console.error('Error kirim ke katim:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1160,7 +1167,7 @@ router.put('/permintaan/:groupId/approve-katim', keycloakAuth, async (req, res) 
         res.json({ success: true, message: 'Disetujui Katim, menunggu verifikasi PIC Gudang' });
     } catch (error) {
         console.error('Error approve katim:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1181,7 +1188,7 @@ router.put('/permintaan/:groupId/approve-kabag', keycloakAuth, async (req, res) 
         res.json({ success: true, message: 'Disetujui Kabag TU, permintaan selesai' });
     } catch (error) {
         console.error('Error approve kabag:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1306,7 +1313,7 @@ router.post('/permintaan/:groupId/proses-items', keycloakAuth, async (req, res) 
     } catch (error) {
         await conn.rollback();
         console.error('Error proses items:', error);
-        res.status(500).json({ success: false, message: 'Gagal memproses', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal memproses', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -1315,6 +1322,13 @@ router.post('/permintaan/:groupId/proses-items', keycloakAuth, async (req, res) 
 // DELETE all items in a permintaan group (only if all draft)
 router.delete('/permintaan/:groupId', keycloakAuth, async (req, res) => {
     try {
+        // Perbaikan PT-04: sebelumnya hanya status draft yang diperiksa, sehingga
+        // siapa pun yang punya token dapat menghapus draft permintaan unit lain.
+        // Sekarang dibatasi pada peran pengelola persediaan.
+        if (!hasRole(req, ['pic_gudang', 'pic_persediaan', 'admin', 'superadmin', 'admin_pemeliharaan'])) {
+            return res.status(403).json({ success: false, message: 'Akses ditolak. Peran Anda tidak berhak menghapus permintaan.' });
+        }
+
         const { groupId } = req.params;
         const [rows] = await db.query('SELECT status FROM permintaan_barang WHERE group_id=?', [groupId]);
         if (rows.length === 0) return res.status(404).json({ success: false, message: 'Data tidak ditemukan' });
@@ -1324,7 +1338,7 @@ router.delete('/permintaan/:groupId', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Permintaan dihapus' });
     } catch (error) {
         console.error('Error delete permintaan:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1359,7 +1373,7 @@ router.put('/permintaan/:groupId/tolak', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: `Permintaan ditolak${alasan ? ': ' + alasan : ''}` });
     } catch (error) {
         console.error('Error tolak permintaan:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1383,7 +1397,7 @@ router.get('/opname', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows, total: rows.length });
     } catch (error) {
         console.error('Error fetch opname:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data opname', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data opname', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1495,7 +1509,7 @@ router.get('/opname/mutasi', keycloakAuth, async (req, res) => {
         res.json({ success: true, data });
     } catch (error) {
         console.error('Error fetch mutasi:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil mutasi stok', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil mutasi stok', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1557,7 +1571,7 @@ router.get('/opname/mutasi/:barang_id/detail', keycloakAuth, async (req, res) =>
         res.json({ success: true, data: result });
     } catch (error) {
         console.error('Error fetch detail mutasi:', error);
-        res.status(500).json({ success: false, message: 'Gagal', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -1694,7 +1708,7 @@ router.post('/opname', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error create opname:', error);
-        res.status(500).json({ success: false, message: 'Gagal mencatat opname', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mencatat opname', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -1765,7 +1779,7 @@ router.get('/movement', keycloakAuth, async (req, res) => {
         res.json({ success: true, data });
     } catch (error) {
         console.error('Error fetch movement:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data pemantauan barang tidak bergerak', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data pemantauan barang tidak bergerak', error: pesanGalatAman(req, error) });
     }
 });
 

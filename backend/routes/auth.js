@@ -3,6 +3,7 @@ const router = express.Router();
 const passport = require('passport');
 const KEYCLOAK_CONFIG = require('../config/keycloak');
 
+const { pesanGalatAman } = require('../utils/routeHelpers');
 // ========== AUTH ROUTES ==========
 
 // GET - Login endpoint untuk redirect ke Keycloak
@@ -147,7 +148,7 @@ router.post('/login', async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Login gagal',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
@@ -195,7 +196,7 @@ router.post('/refresh', async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal refresh token',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });

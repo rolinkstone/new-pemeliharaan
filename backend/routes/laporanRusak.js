@@ -18,7 +18,7 @@ const router = express.Router();
 const db = require('../db');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
 const { getPICUsersFromKeycloak } = require('../utils/keycloakHelpers');
-const { getUsernameFromToken, formatDateForMySQL, hasRole } = require('../utils/routeHelpers');
+const { getUsernameFromToken, formatDateForMySQL, hasRole, pesanGalatAman } = require('../utils/routeHelpers');
 
 const STATUS = {
   DIAJUKAN: 'diajukan',
@@ -331,7 +331,7 @@ router.get('/', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetching laporan rusak:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data laporan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data laporan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -372,7 +372,7 @@ router.get('/statistics', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetching statistics:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil statistik', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil statistik', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -449,7 +449,7 @@ router.get('/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: mapLaporan(row, userMap) });
     } catch (error) {
         console.error('Error fetching laporan:', error);
-        res.status(500).json({ success: false, message: 'Internal server error', error: error.message });
+        res.status(500).json({ success: false, message: 'Internal server error', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -461,7 +461,7 @@ router.get('/:id/detail-perbaikan', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows[0] || null });
     } catch (error) {
         console.error('Error fetching detail perbaikan:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil detail perbaikan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil detail perbaikan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -503,7 +503,7 @@ router.post('/', keycloakAuth, async (req, res) => {
         if (error.type === 'entity.too.large') {
             return res.status(413).json({ success: false, message: 'Ukuran file terlalu besar. Maksimal 100MB.' });
         }
-        res.status(500).json({ success: false, message: 'Gagal membuat laporan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal membuat laporan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -534,7 +534,7 @@ router.put('/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Laporan berhasil diperbarui', updatedBy: getUsernameFromToken(req.user) });
     } catch (error) {
         console.error('Error updating laporan:', error);
-        res.status(500).json({ success: false, message: 'Gagal memperbarui laporan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal memperbarui laporan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -560,7 +560,7 @@ router.delete('/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Laporan berhasil dihapus', deletedBy: getUsernameFromToken(req.user) });
     } catch (error) {
         console.error('Error deleting laporan:', error);
-        res.status(500).json({ success: false, message: 'Gagal menghapus laporan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menghapus laporan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -648,7 +648,7 @@ router.post('/:id/verifikasi', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('❌ Error verifikasi (cek fisik):', error);
-        res.status(500).json({ success: false, message: 'Gagal memproses pengecekan fisik', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal memproses pengecekan fisik', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -692,7 +692,7 @@ router.post('/:id/katim-verifikasi', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Diteruskan ke PPK', data: { newStatus: STATUS.MENUNGGU_PPK, ppk_id, ppk_nama } });
     } catch (error) {
         console.error('❌ Error katim verifikasi:', error);
-        res.status(500).json({ success: false, message: 'Gagal memproses verifikasi Katim', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal memproses verifikasi Katim', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -740,7 +740,7 @@ router.post('/:id/ppk-verifikasi', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('❌ Error verifikasi PPK:', error);
-        res.status(500).json({ success: false, message: 'Gagal verifikasi PPK', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal verifikasi PPK', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -818,7 +818,7 @@ router.post('/:id/catat-perbaikan', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Perbaikan dicatat selesai, menunggu konfirmasi Kabag TU & User', data: { newStatus: STATUS.MENUNGGU_KONFIRMASI_KABAG } });
     } catch (error) {
         console.error('❌ Error catat perbaikan:', error);
-        res.status(500).json({ success: false, message: 'Gagal mencatat perbaikan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mencatat perbaikan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -851,7 +851,7 @@ router.post('/:id/konfirmasi-kabag', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Dikonfirmasi Kabag TU, menunggu konfirmasi User', data: { newStatus: STATUS.MENUNGGU_KONFIRMASI_USER } });
     } catch (error) {
         console.error('❌ Error konfirmasi kabag:', error);
-        res.status(500).json({ success: false, message: 'Gagal konfirmasi Kabag TU', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal konfirmasi Kabag TU', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -888,7 +888,7 @@ router.post('/:id/konfirmasi-user', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Laporan selesai', data: { newStatus: STATUS.SELESAI } });
     } catch (error) {
         console.error('❌ Error konfirmasi user:', error);
-        res.status(500).json({ success: false, message: 'Gagal konfirmasi User', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal konfirmasi User', error: pesanGalatAman(req, error) });
     }
 });
 

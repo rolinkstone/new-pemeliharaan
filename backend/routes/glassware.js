@@ -17,7 +17,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
-const { hasRole } = require('../utils/routeHelpers');
+const { hasRole, pesanGalatAman } = require('../utils/routeHelpers');
 
 const EDIT_ROLES = ['pic_gudang', 'pic_lab', 'admin', 'superadmin'];
 // Menambah periode & master glassware: pic_lab TIDAK boleh
@@ -69,7 +69,7 @@ router.get('/laboratorium', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch laboratorium:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data laboratorium', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data laboratorium', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -79,7 +79,7 @@ router.get('/jenis', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch jenis glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data jenis glassware', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data jenis glassware', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -104,7 +104,7 @@ router.get('/master', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch master glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data glassware', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data glassware', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -115,7 +115,7 @@ router.get('/periode', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows.map(r => ({ ...r, tanggal: fmtDateOut(r.tanggal) })) });
     } catch (error) {
         console.error('Error fetch periode:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data periode', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data periode', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -164,7 +164,7 @@ router.post('/periode', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error create periode glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal membuat periode', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal membuat periode', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -209,7 +209,7 @@ router.get('/stok', keycloakAuth, async (req, res) => {
         res.json({ success: true, data });
     } catch (error) {
         console.error('Error fetch rekap glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data rekap glassware', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data rekap glassware', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -233,7 +233,7 @@ router.get('/masuk', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch masuk glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data barang masuk', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data barang masuk', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -245,7 +245,7 @@ router.get('/pecah', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch pecah glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data pecah', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data pecah', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -322,7 +322,7 @@ router.post('/masuk', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error tambah masuk glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mencatat barang masuk', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mencatat barang masuk', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -364,7 +364,7 @@ router.post('/pecah', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error tambah pecah glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mencatat pecah', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mencatat pecah', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -395,7 +395,7 @@ const delTrans = async (req, res, table, label) => {
     } catch (error) {
         await conn.rollback();
         console.error(`Error hapus ${label}:`, error);
-        res.status(500).json({ success: false, message: `Gagal menghapus ${label}`, error: error.message });
+        res.status(500).json({ success: false, message: `Gagal menghapus ${label}`, error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -474,7 +474,7 @@ router.get('/movement', keycloakAuth, async (req, res) => {
         res.json({ success: true, data });
     } catch (error) {
         console.error('Error fetch movement glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data pemantauan glassware tidak bergerak', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data pemantauan glassware tidak bergerak', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -503,7 +503,7 @@ router.delete('/periode/:id', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error hapus periode glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal menghapus periode', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menghapus periode', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -552,7 +552,7 @@ router.post('/master', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error tambah master glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal menambah glassware', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menambah glassware', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -589,7 +589,7 @@ router.get('/pengajuan', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows.length ? rows[0] : null });
     } catch (error) {
         console.error('Error fetch pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil status pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil status pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -622,7 +622,7 @@ router.get('/pengajuan/summary', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch summary pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil ringkasan pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil ringkasan pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -669,7 +669,7 @@ router.get('/pengajuan/list', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: rows });
     } catch (error) {
         console.error('Error fetch list pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil daftar pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil daftar pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -722,7 +722,7 @@ router.post('/pengajuan/kirim', keycloakAuth, async (req, res) => {
     } catch (error) {
         await conn.rollback();
         console.error('Error kirim pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengirim pengajuan ke MT', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengirim pengajuan ke MT', error: pesanGalatAman(req, error) });
     } finally {
         conn.release();
     }
@@ -764,7 +764,7 @@ router.put('/pengajuan/:id/setujui', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Pengajuan disetujui. Catatan periode terkunci.' });
     } catch (error) {
         console.error('Error setujui pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal menyetujui pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menyetujui pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -808,7 +808,7 @@ router.put('/pengajuan/:id/tolak', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Pengajuan ditolak. Silakan perbaiki catatan lalu kirim ulang.' });
     } catch (error) {
         console.error('Error tolak pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal menolak pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menolak pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -838,7 +838,7 @@ router.delete('/pengajuan/:id', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error hapus pengajuan glassware:', error);
-        res.status(500).json({ success: false, message: 'Gagal menghapus pengajuan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menghapus pengajuan', error: pesanGalatAman(req, error) });
     }
 });
 

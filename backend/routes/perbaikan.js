@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth, checkRole } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken } = require('../utils/routeHelpers');
+const { getUsernameFromToken, pesanGalatAman } = require('../utils/routeHelpers');
 
 // ========== PERBAIKAN INTERNAL ==========
 
@@ -51,7 +51,7 @@ router.post('/internal/mulai/:laporanId', keycloakAuth, checkRole(['Tim_Perbaika
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -100,7 +100,7 @@ router.put('/internal/selesai/:id', keycloakAuth, checkRole(['Tim_Perbaikan_Inte
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -155,7 +155,7 @@ router.post('/eksternal/:laporanId', keycloakAuth, checkRole(['PPK', 'Kabag_TU']
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -219,7 +219,7 @@ router.put('/eksternal/selesai/:id', keycloakAuth, checkRole(['PPK', 'Kabag_TU']
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -248,7 +248,7 @@ router.put('/eksternal/:id/kontrak', keycloakAuth, checkRole(['PPK']), async (re
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

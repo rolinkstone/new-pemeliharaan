@@ -5,6 +5,7 @@ const { keycloakAuth } = require('../middleware/keycloakAuth');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 
+const { pesanGalatAman } = require('../utils/routeHelpers');
 // ========== EXPORT KE EXCEL - REKAP BULANAN ==========
 router.get('/excel/rekap-bulanan', keycloakAuth, async (req, res) => {
     try {
@@ -96,7 +97,7 @@ router.get('/excel/rekap-bulanan', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -206,7 +207,7 @@ router.get('/pdf/laporan/:laporanId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

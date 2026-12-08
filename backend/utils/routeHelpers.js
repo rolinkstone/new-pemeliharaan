@@ -195,6 +195,39 @@ function canModifyData(req) {
     return hasRole(req, ['admin_pemeliharaan', 'admin', 'superadmin']);
 }
 
+/**
+ * Pesan galat aman untuk dikirim ke klien (perbaikan PT-07).
+ *
+ * Sebelumnya 194 tempat di routes/ mengirim `error: error.message` apa adanya.
+ * Dampaknya: galat MySQL bocor ke pengguna, mis. nama tabel dan kolom pada
+ * "ER_BAD_FIELD_ERROR: Unknown column 'x' in 'field list'", atau "Duplicate
+ * entry '...' for key 'PRIMARY'" yang membocorkan nilai data. Informasi itu
+ * memetakan skema basis data bagi penyerang.
+ *
+ * Aturan:
+ *  - NODE_ENV=production  -> pesan generik, tanpa detail internal.
+ *  - selain produksi      -> pesan asli tetap dikirim, agar pengembangan lancar.
+ *
+ * Detail asli SELALU dicatat ke konsol server supaya penelusuran tidak hilang.
+ *
+ * @param {object} req  - Express request object
+ * @param {Error}  err  - objek galat
+ * @param {string} [konteks] - label singkat untuk log, mis. 'GET /aset'
+ * @returns {string} pesan yang aman ditampilkan ke klien
+ */
+function pesanGalatAman(req, err, konteks) {
+    const asli = (err && err.message) ? err.message : String(err);
+    const rute = konteks || (req && req.originalUrl) || '-';
+
+    // Selalu catat detail lengkap di sisi server.
+    console.error(`[galat] ${rute} :: ${asli}`);
+
+    if (process.env.NODE_ENV === 'production') {
+        return 'Terjadi kesalahan pada server. Silakan hubungi administrator.';
+    }
+    return asli;
+}
+
 module.exports = {
     getUsernameFromToken,
     decodeToken,
@@ -203,5 +236,6 @@ module.exports = {
     getUserRolesFromRequest,
     normalizeRoles,
     hasRole,
-    canModifyData
+    canModifyData,
+    pesanGalatAman
 };

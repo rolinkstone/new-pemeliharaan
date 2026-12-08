@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { pesanGalatAman } = require('../utils/routeHelpers');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
 
 // ========== DASHBOARD STATISTICS ==========
@@ -69,7 +70,7 @@ router.get('/dashboard', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -107,7 +108,7 @@ router.get('/histori/aset/:asetId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -143,7 +144,7 @@ router.get('/analisis/aset-rawan', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -173,7 +174,7 @@ router.get('/analisis/kinerja-teknisi', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -205,7 +206,7 @@ router.get('/analisis/kinerja-vendor', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -249,7 +250,7 @@ router.get('/sla', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth, checkRole } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken } = require('../utils/routeHelpers');
+const { getUsernameFromToken, pesanGalatAman } = require('../utils/routeHelpers');
 
 // ========== VERIFIKASI PIC RUANGAN ==========
 router.post('/pic/:laporanId', keycloakAuth, checkRole(['PIC_Ruangan']), async (req, res) => {
@@ -67,7 +67,7 @@ router.post('/pic/:laporanId', keycloakAuth, checkRole(['PIC_Ruangan']), async (
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -144,7 +144,7 @@ router.post('/ppk/:laporanId', keycloakAuth, checkRole(['PPK']), async (req, res
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

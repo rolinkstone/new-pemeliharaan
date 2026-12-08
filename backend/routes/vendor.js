@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth, checkRole } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken } = require('../utils/routeHelpers');
+const { getUsernameFromToken, pesanGalatAman } = require('../utils/routeHelpers');
 
 // ========== GET ALL VENDOR ==========
 router.get('/', keycloakAuth, async (req, res) => {
@@ -28,7 +28,7 @@ router.get('/', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -73,7 +73,7 @@ router.get('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -118,7 +118,7 @@ router.post('/', keycloakAuth, checkRole(['Admin', 'PPK']), async (req, res) => 
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -159,7 +159,7 @@ router.put('/:id', keycloakAuth, checkRole(['Admin', 'PPK']), async (req, res) =
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -195,7 +195,7 @@ router.delete('/:id', keycloakAuth, checkRole(['Admin']), async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });

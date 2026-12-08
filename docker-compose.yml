@@ -18,6 +18,14 @@ services:
       - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:?KEYCLOAK_ADMIN_PASSWORD wajib diisi - salin .env.example ke .env}
       - NODE_ENV=production
       - PORT=5002
+      # ---------- Batas badan permintaan & pembatas laju (PT-01, PT-02) ----------
+      # Nilai di bawah adalah bawaan yang aman. Ubah hanya bila ada kebutuhan sah.
+      - BODY_LIMIT=${BODY_LIMIT:-2mb}
+      - RATELIMIT_LOGIN_MAX=${RATELIMIT_LOGIN_MAX:-10}
+      - RATELIMIT_STRICT_MAX=${RATELIMIT_STRICT_MAX:-30}
+      - RATELIMIT_GENERAL_MAX=${RATELIMIT_GENERAL_MAX:-300}
+      # ---------- Daftar asal yang diizinkan mengakses API (PT-06) ----------
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://tabela-raya.bbpompky.id,https://tabela.bbpompky.id}
       # Tambahkan environment variable untuk path data
       - DATA_PATH=/data
       - LOGS_PATH=/data/logs

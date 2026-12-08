@@ -1,0 +1,43 @@
+# backend/.dockerignore
+# JANGAN hapus berkas ini.
+#
+# Alasan: Dockerfile memakai `COPY . .` yang menyalin SELURUH folder backend ke
+# dalam image. Tanpa daftar pengecualian di bawah, berkas rahasia (.env,
+# .env.local, .env.production) dan isi unggahan ikut masuk ke lapisan image dan
+# dapat dibaca siapa pun yang memegang image tersebut.
+#
+# Kredensial runtime WAJIB diberikan lewat blok `environment:` pada
+# docker-compose.yml, bukan dari berkas yang tertanam di image.
+
+# ---- Rahasia: JANGAN pernah masuk image ----
+.env
+.env.*
+!.env.example
+
+# ---- Dependensi: dipasang ulang di dalam image ----
+node_modules
+npm-debug.log*
+yarn-error.log*
+package-lock.json.bak
+
+# ---- Berkas unggahan pengguna ----
+uploads
+uploads_legacy
+
+# ---- Kontrol versi ----
+.git
+.gitignore
+.gitattributes
+
+# ---- Berkas pengembangan & pengujian ----
+test
+mocha.opts
+.nyc_output
+coverage
+
+# ---- Sampah sistem ----
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+__pycache__

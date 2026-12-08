@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken, decodeToken, getUserRolesFromRequest, hasRole, canModifyData, formatDateTimeForMySQL } = require('../utils/routeHelpers');
+const { getUsernameFromToken, decodeToken, getUserRolesFromRequest, hasRole, canModifyData, formatDateTimeForMySQL, pesanGalatAman } = require('../utils/routeHelpers');
 
 // ========== EXCEL (XLSX) SUPPORT ==========
 const { XLSX, normalizeStr, todayLocalStr, parseExcelDate, readRowsWithAliases } = require('../utils/xlsxImport');
@@ -94,7 +94,7 @@ router.get('/import/template', async (req, res) => {
         res.send(buf);
     } catch (error) {
         console.error('Error generate template import posisi aset:', error);
-        res.status(500).json({ success: false, message: 'Gagal generate template', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal generate template', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -327,7 +327,7 @@ router.post('/import', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error import posisi aset:', error);
-        res.status(500).json({ success: false, message: 'Gagal import file', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal import file', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -376,7 +376,7 @@ router.get('/export/xlsx', keycloakAuth, async (req, res) => {
         sendWorkbook(res, wb, `posisi-aset-${todayFileStamp()}.xlsx`);
     } catch (error) {
         console.error('Error export posisi aset:', error);
-        res.status(500).json({ success: false, message: 'Gagal export data', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal export data', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -424,7 +424,7 @@ router.get('/statistics', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil statistik',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -505,7 +505,7 @@ router.get('/', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data posisi aset',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -541,7 +541,7 @@ router.get('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -576,7 +576,7 @@ router.get('/aset/:asetId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil riwayat aset',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -611,7 +611,7 @@ router.get('/ruangan/:ruanganId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil aset di ruangan',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -640,7 +640,7 @@ router.get('/status/aktif', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil aset aktif',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -712,7 +712,7 @@ router.post('/', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal menempatkan aset',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -807,7 +807,7 @@ router.post('/pindah', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal memindahkan aset',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -876,7 +876,7 @@ router.post('/:id/keluar', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mencatat keluar',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -935,7 +935,7 @@ router.put('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal memperbarui data',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -977,7 +977,7 @@ router.delete('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal menghapus data',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -996,7 +996,7 @@ router.get('/options/aset', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data aset',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -1017,7 +1017,7 @@ router.get('/options/ruangan', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data ruangan',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -1039,7 +1039,7 @@ router.get('/debug/session', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error in debug endpoint:', error);
-        res.status(500).json({ success: false, error: error.message });
+        res.status(500).json({ success: false, error: pesanGalatAman(req, error) });
     }
 });
 

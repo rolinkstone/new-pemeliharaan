@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { pesanGalatAman } = require('../utils/routeHelpers');
 const { keycloakAuth, getUserId, getUsername } = require('../middleware/keycloakAuth');
 
 /**
@@ -146,7 +147,7 @@ router.get('/stats', keycloakAuth, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal mengambil data dashboard',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });

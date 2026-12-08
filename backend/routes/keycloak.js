@@ -1,10 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const { keycloakAuth, getUsername } = require('../middleware/keycloakAuth');
+const { hasRole, pesanGalatAman } = require('../utils/routeHelpers');
 const { 
     getPPKUsersFromKeycloak, 
     getAllUsersAndFilterPPK 
 } = require('../utils/keycloakHelpers');
+
+// Perbaikan PT-05: /users/all-simple sebelumnya hanya memakai keycloakAuth —
+// berbeda dari /users yang memeriksa req.user.isAdmin — sehingga pengguna
+// berperan terendah dapat menarik hingga 1.000 akun pegawai beserta surel.
+// Pemeriksaan disamakan dengan /users.
+const ADMIN_ROLES = ['admin', 'superadmin', 'admin_pemeliharaan'];
 
 // ========== PPK MANAGEMENT ROUTES ==========
 
@@ -89,7 +96,7 @@ router.get('/ppk/list', keycloakAuth, async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Gagal mengambil daftar PPK dari Keycloak',
-            error: error.message,
+            error: pesanGalatAman(req, error),
             suggestion: 'Periksa kredensial admin dan pastikan Keycloak dapat diakses'
         });
     }
@@ -152,7 +159,7 @@ router.get('/ppk/search', keycloakAuth, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal melakukan pencarian PPK',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
@@ -203,7 +210,7 @@ router.get('/ppk/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal mengambil detail PPK',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
@@ -261,7 +268,7 @@ router.get('/users', keycloakAuth, async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Gagal mengambil daftar user',
-            error: error.message
+            error: pesanGalatAman(req, error)
         });
     }
 });
@@ -271,7 +278,12 @@ router.get('/users', keycloakAuth, async (req, res) => {
 // VERSI ALTERNATIF YANG LEBIH SIMPLE
 // GET - Daftar semua user simple (tidak perlu admin)
 router.get('/users/all-simple', keycloakAuth, async (req, res) => {
-    const username = getUsername(req.user);
+    // Perbaikan PT-05: pemeriksaan peran disamakan dengan /users.
+    if (!hasRole(req, ADMIN_ROLES)) {
+        return res.status(403).json({ success: false, message: 'Akses ditolak. Hanya admin.' });
+    }
+
+    const username = getUsername(req);
     
     console.log(`👥 ${username} mengakses daftar semua user (simple)`);
     
@@ -279,17 +291,14 @@ router.get('/users/all-simple', keycloakAuth, async (req, res) => {
         const axios = require('axios');
         const { getAdminCliToken } = require('../utils/keycloakHelpers');
         
-        // Log environment untuk debugging
-        console.log('🔧 Environment variables check:');
-        console.log('- KEYCLOAK_SERVER_URL:', process.env.KEYCLOAK_SERVER_URL);
-        console.log('- KEYCLOAK_REALM:', process.env.KEYCLOAK_REALM);
-        console.log('- KEYCLOAK_CLIENT_ID:', process.env.KEYCLOAK_CLIENT_ID);
+        // Perbaikan PT-05: variabel lingkungan TIDAK lagi dicetak ke log.
+        // Sebelumnya KEYCLOAK_SERVER_URL, REALM, dan CLIENT_ID ditulis ke log
+        // pada setiap permintaan.
         
         const adminToken = await getAdminCliToken();
         console.log('✅ Admin token obtained');
         
         const usersUrl = `${process.env.KEYCLOAK_SERVER_URL}/admin/realms/${process.env.KEYCLOAK_REALM}/users`;
-        console.log('🌐 Fetching users from:', usersUrl);
         
         const response = await axios.get(usersUrl, {
             headers: {
@@ -412,7 +421,7 @@ router.get('/users/all-simple', keycloakAuth, async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Gagal mengambil daftar user',
-            error: error.message,
+            error: pesanGalatAman(req, error),
             suggestion: 'Periksa koneksi ke Keycloak dan kredensial admin'
         });
     }
@@ -483,7 +492,7 @@ router.get('/katim/list', keycloakAuth, async (req, res) => {
             }
         }
         console.error('Error fetch katim:', error.message);
-        res.json({ success: true, data: [], count: 0, error: error.message });
+        res.json({ success: true, data: [], count: 0, error: pesanGalatAman(req, error) });
     }
 });
 
@@ -522,7 +531,7 @@ router.get('/mt/list', keycloakAuth, async (req, res) => {
         res.json({ success: true, data: mtUsers, count: mtUsers.length });
     } catch (error) {
         console.error('Error fetch mt:', error.message);
-        res.json({ success: true, data: [], count: 0, error: error.message });
+        res.json({ success: true, data: [], count: 0, error: pesanGalatAman(req, error) });
     }
 });
 

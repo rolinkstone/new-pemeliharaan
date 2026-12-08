@@ -13,7 +13,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth } = require('../middleware/keycloakAuth');
-const { hasRole } = require('../utils/routeHelpers');
+const { hasRole, pesanGalatAman } = require('../utils/routeHelpers');
 
 const getUsername = (req) => req.user?.name || req.user?.preferred_username || req.user?.username || req.user?.email || 'system';
 
@@ -60,7 +60,7 @@ router.get('/', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil data pencatatan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil data pencatatan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -87,7 +87,7 @@ router.get('/counter', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error fetch counter pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal mengambil counter', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal mengambil counter', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -121,7 +121,7 @@ router.post('/', keycloakAuth, async (req, res) => {
         res.status(201).json({ success: true, message: 'Pencatatan berhasil disimpan', data: { id: result.insertId } });
     } catch (error) {
         console.error('Error create pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal menyimpan pencatatan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menyimpan pencatatan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -157,7 +157,7 @@ router.put('/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Pencatatan berhasil diperbarui' });
     } catch (error) {
         console.error('Error update pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal memperbarui pencatatan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal memperbarui pencatatan', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -180,7 +180,7 @@ router.put('/:id/selesai', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Tindak lanjut ditandai selesai' });
     } catch (error) {
         console.error('Error selesai pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal menandai selesai', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menandai selesai', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -199,7 +199,7 @@ router.put('/:id/buka', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Data dikembalikan ke daftar tindak lanjut' });
     } catch (error) {
         console.error('Error buka pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal membuka kembali', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal membuka kembali', error: pesanGalatAman(req, error) });
     }
 });
 
@@ -218,7 +218,7 @@ router.delete('/:id', keycloakAuth, async (req, res) => {
         res.json({ success: true, message: 'Data pencatatan dihapus' });
     } catch (error) {
         console.error('Error delete pencatatan:', error);
-        res.status(500).json({ success: false, message: 'Gagal menghapus pencatatan', error: error.message });
+        res.status(500).json({ success: false, message: 'Gagal menghapus pencatatan', error: pesanGalatAman(req, error) });
     }
 });
 

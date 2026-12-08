@@ -4,7 +4,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { keycloakAuth, getUsername } = require('../middleware/keycloakAuth');
-const { getUsernameFromToken, decodeToken, formatDateTimeForMySQL, getUserRolesFromRequest, hasRole, canModifyData } = require('../utils/routeHelpers');
+const { getUsernameFromToken, decodeToken, formatDateTimeForMySQL, getUserRolesFromRequest, hasRole, canModifyData, pesanGalatAman } = require('../utils/routeHelpers');
 const axios = require('axios');
 
 // ========== KEYCLOAK CONFIGURATION FROM ENV ==========
@@ -171,7 +171,7 @@ router.get('/options/users', keycloakAuth, async (req, res) => {
         return res.status(500).json({
             success: false,
             message: 'Gagal mengambil daftar user',
-            error: error.message,
+            error: pesanGalatAman(req, error),
             data: []
         });
     }
@@ -192,7 +192,7 @@ router.get('/options/ruangan', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data ruangan',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -221,7 +221,7 @@ router.get('/statistics', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil statistik',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -293,7 +293,7 @@ router.get('/', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data PIC ruangan',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -329,7 +329,7 @@ router.get('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Internal server error',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -356,7 +356,7 @@ router.get('/user/:userId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data PIC',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -383,7 +383,7 @@ router.get('/ruangan/:ruanganId', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data PIC',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -409,7 +409,7 @@ router.get('/status/aktif', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal mengambil data PIC aktif',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -508,7 +508,7 @@ router.post('/', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal menambahkan PIC ruangan',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -576,7 +576,7 @@ router.put('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal memperbarui data: ' + error.message,
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -618,7 +618,7 @@ router.delete('/:id', keycloakAuth, async (req, res) => {
         res.status(500).json({ 
             success: false, 
             message: 'Gagal menghapus data',
-            error: error.message 
+            error: pesanGalatAman(req, error) 
         });
     }
 });
@@ -639,7 +639,7 @@ router.get('/debug/session', keycloakAuth, async (req, res) => {
         });
     } catch (error) {
         console.error('Error in debug endpoint:', error);
-        res.status(500).json({ success: false, error: error.message });
+        res.status(500).json({ success: false, error: pesanGalatAman(req, error) });
     }
 });
 
