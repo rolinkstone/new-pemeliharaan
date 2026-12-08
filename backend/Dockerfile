@@ -3,6 +3,9 @@ FROM node:24.22.1-alpine
 WORKDIR /usr/src/app
 
 COPY package*.json ./
+# xlsx dipasang dari tarball lokal (file:vendor/xlsx-0.20.3.tgz), jadi folder
+# vendor WAJIB disalin sebelum npm install atau build gagal ENOENT.
+COPY vendor ./vendor
 RUN npm install --omit=dev
 
 # Sisa kode disalin. Berkas rahasia TIDAK ikut karena dikecualikan oleh
